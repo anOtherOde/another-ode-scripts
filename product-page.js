@@ -133,6 +133,35 @@ function init() {
       const firstGroup = document.querySelector('.variant-images[data-color]');
       if (firstGroup) firstGroup.style.display = 'flex';
     }
+
+      // Hover preview of colour options (desktop/mouse only)
+  if (window.matchMedia('(hover: hover)').matches) {
+    const colourText = document.querySelector('.product-description-color-option');
+
+    function showColourPreview(colour) {
+      document.querySelectorAll('.variant-images[data-color]').forEach(function(group) {
+        group.style.display = group.getAttribute('data-color') === colour ? 'flex' : 'none';
+      });
+      if (colourText) colourText.textContent = colour;
+    }
+
+    document.addEventListener('mouseover', function(e) {
+      const swatch = e.target.closest('[sf-option-value][data-color]');
+      if (!swatch) return;
+      showColourPreview(swatch.getAttribute('data-color'));
+    });
+
+    document.addEventListener('mouseout', function(e) {
+      const swatch = e.target.closest('[sf-option-value][data-color]');
+      if (!swatch || swatch.contains(e.relatedTarget)) return;
+
+      // Revert to the selected swatch (short delay so Shopyflow can update sf-active after a click)
+      setTimeout(function() {
+        const active = document.querySelector('[sf-option-value][data-color].sf-active');
+        if (active) showColourPreview(active.getAttribute('data-color'));
+      }, 50);
+    });
+  }
   }
 
   showActiveVariantImages();
