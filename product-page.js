@@ -134,26 +134,50 @@ function init() {
       if (firstGroup) firstGroup.style.display = 'flex';
     }
 
-      // Hover preview of colour options (desktop/mouse only)
-  if (window.matchMedia('(hover: hover)').matches) {
+        // Hover preview of colour options (any device with a mouse/trackpad)
+  if (window.matchMedia('(any-hover: hover)').matches) {
     const colourText = document.querySelector('.product-description-color-option');
+    const SWATCH = '[sf-option-value][data-color]';
+    let current = null;
+    let revertTimer;
 
-    function showColourPreview(colour) {
+    function show(colour) {
+      if (!colour || colour === current) return;
+      current = colour;
       document.querySelectorAll('.variant-images[data-color]').forEach(function(group) {
         group.style.display = group.getAttribute('data-color') === colour ? 'flex' : 'none';
       });
       if (colourText) colourText.textContent = colour;
     }
 
+    function selectedColour() {
+      const active = document.querySelector(SWATCH + '.sf-active');
+      return active ? active.getAttribute('data-color') : null;
+    }
+
     document.addEventListener('mouseover', function(e) {
-      const swatch = e.target.closest('[sf-option-value][data-color]');
+      const swatch = e.target.closest(SWATCH);
       if (!swatch) return;
-      showColourPreview(swatch.getAttribute('data-color'));
+      clearTimeout(revertTimer);               // cancel any pending revert
+      show(swatch.getAttribute('data-color'));
     });
 
     document.addEventListener('mouseout', function(e) {
-      const swatch = e.target.closest('[sf-option-value][data-color]');
-      if (!swatch || swatch.contains(e.relatedTarget)) return;
+      if (!e.target.closest(SWATCH)) return;
+      const next = e.relatedTarget && e.relatedTarget.closest
+        ? e.relatedTarget.closest(SWATCH) : null;
+      if (next) return;                        // moving to another swatch: let mouseover handle it
+      clearTimeout(revertTimer);
+      revertTimer = setTimeout(function() { show(selectedColour()); }, 120);
+    });
+
+    document.addEventListener('click', function(e) {
+      const swatch = e.target.closest(SWATCH);
+      if (!swatch) return;
+      clearTimeout(revertTimer);
+      show(swatch.getAttribute('data-color'));  // show the clicked colour straight away
+    });
+  }
 
       // Revert to the selected swatch (short delay so Shopyflow can update sf-active after a click)
       setTimeout(function() {
